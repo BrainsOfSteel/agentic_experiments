@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timezone Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h1 {
+            color: #1e3c72;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 26px;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 35px;
+            justify-content: center;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .radio-option input[type="radio"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            accent-color: #2a5298;
+        }
+
+        .radio-option label {
+            cursor: pointer;
+            font-size: 15px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .input-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 14px;
+            color: #555;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="time"] {
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        input[type="time"]:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+        }
+
+        button {
+            padding: 14px 30px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(42, 82, 152, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #2a5298;
+            display: none;
+        }
+
+        .result-container.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-label {
+            font-size: 13px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .result-time {
+            font-size: 36px;
+            color: #1e3c72;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+
+        .error {
+            color: #d32f2f;
+            font-size: 14px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Timezone Converter</h1>
+
+        <div class="radio-group">
+            <div class="radio-option">
+                <input type="radio" id="utcToIst" name="conversion" value="utcToIst" checked>
+                <label for="utcToIst">UTC → IST</label>
+            </div>
+            <div class="radio-option">
+                <input type="radio" id="istToUtc" name="conversion" value="istToUtc">
+                <label for="istToUtc">IST → UTC</label>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div class="input-wrapper">
+                <label id="inputLabel" for="timeInput">Enter Time (UTC)</label>
+                <input type="time" id="timeInput" required>
+            </div>
+        </div>
+
+        <button onclick="convertTime()">Convert</button>
+
+        <div class="error" id="error"></div>
+
+        <div class="result-container" id="resultContainer">
+            <div class="result-label" id="outputLabel">Converted Time (IST)</div>
+            <div class="result-time" id="resultTime">--:--</div>
+        </div>
+    </div>
+
+    <script>
+        const radios = document.querySelectorAll('input[name="conversion"]');
+        const inputLabel = document.getElementById('inputLabel');
+        const outputLabel = document.getElementById('outputLabel');
+        const timeInput = document.getElementById('timeInput');
+        const resultContainer = document.getElementById('resultContainer');
+        const errorDiv = document.getElementById('error');
+
+        // Update labels when conversion type changes
+        radios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (radio.value === 'utcToIst') {
+                    inputLabel.textContent = 'Enter Time (UTC)';
+                    outputLabel.textContent = 'Converted Time (IST)';
+                } else {
+                    inputLabel.textContent = 'Enter Time (IST)';
+                    outputLabel.textContent = 'Converted Time (UTC)';
+                }
+                // Clear results when conversion type changes
+                resultContainer.classList.remove('show');
+                errorDiv.classList.remove('show');
+                timeInput.value = '';
+            });
+        });
+
+        function convertTime() {
+            const timeValue = timeInput.value;
+            errorDiv.classList.remove('show');
+            resultContainer.classList.remove('show');
+
+            if (!timeValue) {
+                showError('Please enter a time');
+                return;
+            }
+
+            const [hours, minutes] = timeValue.split(':').map(Number);
+
+            // Validate time input
+            if (isNaN(hours) || isNaN(minutes)) {
+                showError('Invalid time format');
+                return;
+            }
+
+            let resultHours, resultMinutes;
+            const selectedConversion = document.querySelector('input[name="conversion"]:checked').value;
+
+            if (selectedConversion === 'utcToIst') {
+                // UTC to IST: Add 5 hours 30 minutes
+                resultHours = hours + 5;
+                resultMinutes = minutes + 30;
+            } else {
+                // IST to UTC: Subtract 5 hours 30 minutes
+                resultHours = hours - 5;
+                resultMinutes = minutes - 30;
+            }
+
+            // Handle minute overflow/underflow
+            if (resultMinutes >= 60) {
+                resultHours += Math.floor(resultMinutes / 60);
+                resultMinutes = resultMinutes % 60;
+            } else if (resultMinutes < 0) {
+                resultHours -= 1;
+                resultMinutes += 60;
+            }
+
+            // Handle hour overflow/underflow (24-hour format)
+            resultHours = ((resultHours % 24) + 24) % 24;
+
+            // Format and display result
+            const formattedTime = `${String(resultHours).padStart(2, '0')}:${String(resultMinutes).padStart(2, '0')}`;
+            document.getElementById('resultTime').textContent = formattedTime;
+            resultContainer.classList.add('show');
+        }
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        // Allow Enter key to convert
+        timeInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                convertTime();
+            }
+        });
+    </script>
+</body>
+</html>
